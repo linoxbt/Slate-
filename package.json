@@ -3,12 +3,15 @@
   "private": true,
   "version": "0.0.1",
   "scripts": {
-    "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
     "deploy:contracts": "pnpm --dir contracts exec forge script script/Deploy.s.sol --rpc-url arc_testnet --broadcast && node contracts/script/sync-addresses.mjs",
-    "db:migrate": "echo 'db:migrate is not in scope yet (indexer/api packages are not implemented in this slice)' && exit 0",
-    "swarm": "echo 'swarm is not in scope yet (agent-runner package is not implemented in this slice)' && exit 0"
+    "db:migrate": "pnpm --filter @slate/indexer db:migrate",
+    "swarm": "pnpm --filter @slate/agent-runner swarm",
+    "stack:up": "bash scripts/dev-up.sh",
+    "stack:up:swarm": "bash scripts/dev-up.sh --swarm",
+    "stack:down": "bash scripts/dev-down.sh"
   },
   "devDependencies": {
     "turbo": "^2.3.0",
