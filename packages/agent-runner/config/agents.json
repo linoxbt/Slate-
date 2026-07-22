@@ -1,0 +1,9 @@
+{
+  "agents": [
+    { "profile": "primeEarner", "count": 2, "metadataURI": "ipfs://prime", "drawUsdc": "3", "earnUsdc": "300" },
+    { "profile": "thinFile", "count": 2, "metadataURI": "ipfs://thin", "earnUsdc": "20" },
+    { "profile": "overUtilizer", "count": 1, "metadataURI": "ipfs://over", "drawToLimitPct": 90, "earnUsdc": "200" },
+    { "profile": "defaulter", "count": 1, "metadataURI": "ipfs://default", "drawUsdc": "50", "earnUsdc": "200" }
+  ],
+  "customers": { "count": 6, "fundUsdc": "5000" }
+}

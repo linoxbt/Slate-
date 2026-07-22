@@ -1,0 +1,18 @@
+{
+  "name": "slate",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "deploy:contracts": "pnpm --dir contracts exec forge script script/Deploy.s.sol --rpc-url arc_testnet --broadcast && node contracts/script/sync-addresses.mjs",
+    "db:migrate": "echo 'db:migrate is not in scope yet (indexer/api packages are not implemented in this slice)' && exit 0",
+    "swarm": "echo 'swarm is not in scope yet (agent-runner package is not implemented in this slice)' && exit 0"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0"
+  },
+  "packageManager": "pnpm@11.9.0"
+}

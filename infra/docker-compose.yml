@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: slate
+      POSTGRES_PASSWORD: slate
+      POSTGRES_DB: slate
+    ports:
+      # Host 5433 -> container 5432: this box already runs a native Postgres
+      # on 5432 (shared by other projects); avoid colliding with it.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4
+    profiles: ["tools"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@slate.local
+      PGADMIN_DEFAULT_PASSWORD: slate
+    ports:
+      - "5050:80"
+
+volumes:
+  pgdata:
