@@ -1,9 +1,9 @@
-import { createPublicClient, http } from "viem";
-import { arcTestnet, protocolControllerAbi } from "@slate/shared";
+import { createPublicClient } from "viem";
+import { arcTestnet, protocolControllerAbi, rpcTransport } from "@slate/shared";
 import { env } from "../env.js";
 
 function onChainClient() {
-  return createPublicClient({ chain: arcTestnet, transport: http(env.RPC_URL) });
+  return createPublicClient({ chain: arcTestnet, transport: rpcTransport(env.RPC_URL) });
 }
 
 /**

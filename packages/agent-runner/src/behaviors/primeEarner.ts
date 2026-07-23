@@ -1,5 +1,6 @@
 import { earn } from "../actions/earn.js";
 import { drawCredit, currentDebt } from "../actions/borrow.js";
+import { pickCustomer } from "./rotation.js";
 import type { Behavior } from "./types.js";
 
 const WARMUP_ROUNDS = 6;
@@ -12,7 +13,7 @@ export const behavior: Behavior = {
   async warmup(ctx) {
     const amount = ctx.params.earnUsdc ?? 300_000_000n;
     for (let i = 0; i < WARMUP_ROUNDS; i++) {
-      await earn(ctx.agentId, amount, ctx.customers[i % ctx.customers.length]!);
+      await earn(ctx.agentId, amount, pickCustomer(ctx, i));
     }
   },
   async act(ctx) {
@@ -20,7 +21,7 @@ export const behavior: Behavior = {
     const drawAmount = ctx.params.drawUsdc ?? 3_000_000n;
     await drawCredit(ctx.agentId, drawAmount);
     for (let i = 0; i < REPAY_ROUNDS; i++) {
-      await earn(ctx.agentId, amount, ctx.customers[i % ctx.customers.length]!);
+      await earn(ctx.agentId, amount, pickCustomer(ctx, i));
     }
     console.log(`  primeEarner agent ${ctx.agentId}: residual debt ${await currentDebt(ctx.agentId)}`);
   },

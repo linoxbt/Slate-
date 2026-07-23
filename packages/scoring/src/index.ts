@@ -7,3 +7,4 @@ export * from "./memo/generate.js";
 export * from "./keeper/signer.js";
 export * from "./keeper/epoch.js";
 export * from "./keeper/delinquency.js";
+export * from "./keeper/riskParams.js";

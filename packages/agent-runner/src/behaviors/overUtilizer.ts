@@ -1,5 +1,6 @@
 import { earn } from "../actions/earn.js";
 import { drawCredit, limitOf } from "../actions/borrow.js";
+import { pickCustomer } from "./rotation.js";
 import type { Behavior } from "./types.js";
 
 const WARMUP_ROUNDS = 4;
@@ -12,7 +13,7 @@ export const behavior: Behavior = {
   async warmup(ctx) {
     const amount = ctx.params.earnUsdc ?? 200_000_000n;
     for (let i = 0; i < WARMUP_ROUNDS; i++) {
-      await earn(ctx.agentId, amount, ctx.customers[i % ctx.customers.length]!);
+      await earn(ctx.agentId, amount, pickCustomer(ctx, i));
     }
   },
   async act(ctx) {
@@ -20,7 +21,7 @@ export const behavior: Behavior = {
     const limit = await limitOf(ctx.agentId);
     const drawAmount = (limit * pct) / 100n;
     if (drawAmount > 0n) await drawCredit(ctx.agentId, drawAmount);
-    await earn(ctx.agentId, ctx.params.earnUsdc ?? 200_000_000n, ctx.customers[0]!); // token repay
+    await earn(ctx.agentId, ctx.params.earnUsdc ?? 200_000_000n, pickCustomer(ctx, WARMUP_ROUNDS)); // token repay
     console.log(`  overUtilizer agent ${ctx.agentId}: drew ${drawAmount} of limit ${limit}`);
   },
 };

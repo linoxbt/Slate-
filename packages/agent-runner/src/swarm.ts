@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { formatUnits, parseUnits, type Address } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { getAgentHistory } from "@slate/indexer/read";
+import { readGraceWindowSeconds } from "@slate/scoring";
 import { ratingFromUint8 } from "@slate/shared";
 import { env } from "./env.js";
 import { publicClient, getContracts } from "./chain.js";
@@ -26,6 +27,10 @@ interface AgentConfig {
 interface SwarmConfig {
   agents: AgentConfig[];
   customers: { count: number; fundUsdc: string };
+  /** LiquidityPool seed and the phase-6 heartbeat earn, both in whole USDC.
+   * Defaults keep the original anvil behaviour when a config omits them. */
+  pool?: { seedUsdc?: string };
+  heartbeat?: { earnUsdc?: string };
 }
 
 const USDC_DECIMALS = 6;
@@ -40,24 +45,64 @@ const usdc = (v: string | undefined): bigint | undefined => (v === undefined ? u
  * DATABASE_URL, ARC_RPC_URL_OVERRIDE).
  */
 function runBackfill(): void {
-  execFileSync("pnpm", ["--filter", "@slate/indexer", "backfill"], {
-    env: process.env,
-    stdio: "inherit",
-  });
+  // Retried, because on a real chain this is the step most likely to fail for
+  // reasons that have nothing to do with the run: a public RPC can rate-limit
+  // the log queries at any moment. Letting that throw would abort a swarm that
+  // has already spent real, unrecoverable USDC on registrations and earns —
+  // and the agents' keys are generated in-process, so an aborted run can never
+  // be resumed. Indexing is a replayable projection, so retrying is always safe.
+  const ATTEMPTS = 4;
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    try {
+      execFileSync("pnpm", ["--filter", "@slate/indexer", "backfill"], {
+        env: process.env,
+        stdio: "inherit",
+      });
+      return;
+    } catch (err) {
+      if (attempt === ATTEMPTS) throw err;
+      const waitMs = 15_000 * attempt;
+      console.log(`  backfill failed (attempt ${attempt}/${ATTEMPTS}) — retrying in ${waitMs / 1000}s`);
+      execFileSync("sleep", [String(waitMs / 1000)], { stdio: "ignore" });
+    }
+  }
 }
 
-/** anvil time control (chain time drives the delinquency grace window). */
-async function advanceChainTime(seconds: number): Promise<void> {
-  await fetch(env.RPC_URL, {
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function anvilRpc(method: string, params: unknown[]): Promise<boolean> {
+  const res = await fetch(env.RPC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "evm_increaseTime", params: [seconds] }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
-  await fetch(env.RPC_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "evm_mine", params: [] }),
-  });
+  if (!res.ok) return false;
+  const body = (await res.json()) as { error?: unknown };
+  return body.error === undefined;
+}
+
+/**
+ * Puts the defaulter past the delinquency grace window.
+ *
+ * The window is `delinquencyGraceEpochs * KEEPER_INTERVAL_SECONDS` (see
+ * @slate/scoring readGraceWindowSeconds), and evaluateDelinquency judges it
+ * against *chain* time. On anvil we jump the clock; a real chain rejects
+ * evm_increaseTime, so we wait it out for real — which is only tolerable
+ * because KEEPER_INTERVAL_SECONDS is turned right down on testnet (20s -> a
+ * 60s window) rather than the 86_400s default.
+ */
+async function waitOutGraceWindow(): Promise<void> {
+  const graceSeconds = await readGraceWindowSeconds();
+  const target = graceSeconds + 15; // buffer past the boundary
+
+  if (await anvilRpc("evm_increaseTime", [target])) {
+    await anvilRpc("evm_mine", []);
+    console.log(`  advanced chain time ${target}s (local chain)`);
+    return;
+  }
+
+  console.log(`  no time control on this chain — waiting ${target}s for the grace window to lapse`);
+  await sleep(target * 1000);
 }
 
 interface RunnerAgent {
@@ -68,13 +113,14 @@ interface RunnerAgent {
 }
 
 async function main(): Promise<void> {
-  const configUrl = new URL("../config/agents.json", import.meta.url);
+  // SWARM_CONFIG is relative to the package root (this file lives in src/ or dist/).
+  const configUrl = new URL(`../${env.SWARM_CONFIG}`, import.meta.url);
   const config = JSON.parse(readFileSync(configUrl, "utf8")) as SwarmConfig;
   const { creditOracle, agentRegistry } = getContracts();
 
   // --- Phase 1: setup (seed pool, customers) ---
   console.log("phase 1: setup");
-  const poolSeed = parseUnits("1000000", USDC_DECIMALS); // 1M USDC liquidity
+  const poolSeed = parseUnits(config.pool?.seedUsdc ?? "1000000", USDC_DECIMALS);
   await seedPool(poolSeed);
 
   const customers: LocalAgentWallet[] = [];
@@ -127,15 +173,16 @@ async function main(): Promise<void> {
   // --- Phase 6: advance past grace, final score + delinquency sweep ---
   console.log("phase 6: advance time + final score/delinquency");
   runBackfill();
-  await advanceChainTime(4 * 86_400); // exceeds the default 3-day grace window
+  await waitOutGraceWindow();
 
   // Heartbeat: non-defaulter agents that still carry debt keep servicing it
   // (a fresh repayment) so they aren't swept as delinquent — only the silent
   // defaulter crosses the grace window. Realistic: active borrowers keep paying.
+  const heartbeatAmount = parseUnits(config.heartbeat?.earnUsdc ?? "0.5", USDC_DECIMALS);
   for (const agent of agents) {
     if (agent.profile === "defaulter") continue;
     if ((await currentDebt(agent.agentId)) > 0n) {
-      await earn(agent.agentId, 500_000n, customers[0]!);
+      await earn(agent.agentId, heartbeatAmount, customers[0]!);
     }
   }
 

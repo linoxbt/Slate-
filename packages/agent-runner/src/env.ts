@@ -7,9 +7,24 @@ const envSchema = z.object({
   AGENT_WALLET_MODE: z.enum(["local", "circle"]).default("local"),
   FACILITATOR_URL: z.string().url().default("http://127.0.0.1:4021"),
 
-  // Funded operator: pays gas for generated wallets, mints USDC to customers,
+  // Funded operator: pays gas for generated wallets, funds customers with USDC,
   // seeds the LiquidityPool, and triggers draws (draw() has no caller restriction).
   OPERATOR_PRIVATE_KEY: z.string().optional(),
+
+  /**
+   * How the operator hands out USDC. "mint" calls MockUSDC.mint() and only works
+   * on a local chain. Real USDC (Arc's 0x3600…0000) has no public mint, so
+   * "transfer" moves the operator's own faucet-funded balance instead — which
+   * makes the operator's balance a hard ceiling on the whole run.
+   */
+  USDC_FUNDING_MODE: z.enum(["mint", "transfer"]).default("mint"),
+
+  /** Native gas sent to each freshly generated agent wallet so it can self-register.
+   * 1 whole token is fine on anvil; on a faucet-funded testnet keep it small. */
+  GAS_TOP_UP_ETH: z.string().default("1"),
+
+  /** Swarm config file, resolved relative to the package root. */
+  SWARM_CONFIG: z.string().default("config/agents.json"),
 
   // Contract addresses fall back to @slate/shared's synced addresses when unset.
   USDC_ADDRESS: z.string().optional(),
@@ -34,6 +49,9 @@ export const env: AgentRunnerEnv = envSchema.parse({
   AGENT_WALLET_MODE: process.env.AGENT_WALLET_MODE,
   FACILITATOR_URL: process.env.FACILITATOR_URL,
   OPERATOR_PRIVATE_KEY: process.env.OPERATOR_PRIVATE_KEY,
+  USDC_FUNDING_MODE: process.env.USDC_FUNDING_MODE,
+  GAS_TOP_UP_ETH: process.env.GAS_TOP_UP_ETH,
+  SWARM_CONFIG: process.env.SWARM_CONFIG,
   USDC_ADDRESS: process.env.USDC_ADDRESS,
   AGENT_REGISTRY_ADDRESS: process.env.AGENT_REGISTRY_ADDRESS,
   CREDIT_ORACLE_ADDRESS: process.env.CREDIT_ORACLE_ADDRESS,

@@ -45,21 +45,27 @@ interface Eip712Domain {
 let cachedDomain: Eip712Domain | undefined;
 
 /**
- * Resolves the USDC EIP-712 domain {name, version}. Tries ERC-5267
- * eip712Domain() first — works for local MockUSDC (inherits it from OZ's
- * EIP712) but reverts against real Arc USDC (confirmed: no ERC-5267 support),
- * in which case we fall back to the configured USDC_EIP712_NAME/VERSION.
+ * Resolves the USDC EIP-712 domain {name, version}, in order:
+ *   1. USDC_EIP712_NAME/VERSION, if explicitly configured.
+ *   2. ERC-5267 eip712Domain() — local MockUSDC inherits it from OZ's EIP712.
+ *   3. the token's own name()/version() getters.
  *
- * NOTE: the fallback default ("USD Coin" / "2") is Circle's production USDC
- * convention, used here as a documented assumption for Arc — NOT confirmed
- * (Arc's docs don't state it, and it can't be introspected). If real
- * signature verification against Arc USDC ever fails, check the deployed
- * contract's actual domain via Arcscan's verified source first.
+ * Step 3 matters on real Arc, whose USDC does NOT implement ERC-5267 (the call
+ * reverts) and whose domain name is "USDC" — not the "USD Coin" that Circle's
+ * mainnet deployments use. Guessing that wrong makes every EIP-3009 signature
+ * fail verification with "FiatTokenV2: invalid signature", so read it from the
+ * contract rather than assuming a convention.
  */
 export async function resolveUsdcDomain(): Promise<Eip712Domain> {
   if (cachedDomain) return cachedDomain;
 
   const { usdc } = getContracts();
+
+  if (env.USDC_EIP712_NAME && env.USDC_EIP712_VERSION) {
+    cachedDomain = { name: env.USDC_EIP712_NAME, version: env.USDC_EIP712_VERSION };
+    return cachedDomain;
+  }
+
   try {
     const result = (await publicClient.readContract({
       address: usdc,
@@ -84,9 +90,18 @@ export async function resolveUsdcDomain(): Promise<Eip712Domain> {
     })) as readonly [Hex, string, string, bigint, Address, Hex, readonly bigint[]];
     cachedDomain = { name: result[1], version: result[2] };
   } catch {
-    // Real Arc USDC path: ERC-5267 not implemented, use configured values.
-    cachedDomain = { name: env.USDC_EIP712_NAME, version: env.USDC_EIP712_VERSION };
+    // Real Arc USDC path: no ERC-5267, so ask the token for its own name/version.
+    const stringGetter = (fn: "name" | "version") =>
+      ({ type: "function", name: fn, stateMutability: "view", inputs: [], outputs: [{ type: "string" }] }) as const;
+
+    const [name, version] = await Promise.all([
+      publicClient.readContract({ address: usdc, abi: [stringGetter("name")], functionName: "name" }),
+      publicClient.readContract({ address: usdc, abi: [stringGetter("version")], functionName: "version" }),
+    ]);
+    cachedDomain = { name: name as string, version: version as string };
   }
+
+  console.log(`x402: USDC EIP-712 domain resolved to name="${cachedDomain.name}" version="${cachedDomain.version}"`);
   return cachedDomain;
 }
 

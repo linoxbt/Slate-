@@ -14,72 +14,68 @@ export async function backfill(fromBlock: bigint = env.INDEXER_START_BLOCK): Pro
   for (let start = fromBlock; start <= tip; start += BATCH_SIZE) {
     const end = start + BATCH_SIZE - 1n > tip ? tip : start + BATCH_SIZE - 1n;
 
-    const [registeredLogs, flaggedLogs, scoreLogs, drawnLogs, repaidLogs, frozenLogs, liquidatedLogs, earningsRoutedLogs, settledLogs] =
-      await Promise.all([
-        publicClient.getContractEvents({
-          address: agentRegistry.address,
-          abi: agentRegistry.abi,
-          eventName: "AgentRegistered",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: agentRegistry.address,
-          abi: agentRegistry.abi,
-          eventName: "AgentFlagged",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: creditOracle.address,
-          abi: creditOracle.abi,
-          eventName: "ScorePosted",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: creditLine.address,
-          abi: creditLine.abi,
-          eventName: "Drawn",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: creditLine.address,
-          abi: creditLine.abi,
-          eventName: "Repaid",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: creditLine.address,
-          abi: creditLine.abi,
-          eventName: "Frozen",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: creditLine.address,
-          abi: creditLine.abi,
-          eventName: "Liquidated",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: repaymentRouter.address,
-          abi: repaymentRouter.abi,
-          eventName: "EarningsRouted",
-          fromBlock: start,
-          toBlock: end,
-        }),
-        publicClient.getContractEvents({
-          address: facilitatorSettler.address,
-          abi: facilitatorSettler.abi,
-          eventName: "Settled",
-          fromBlock: start,
-          toBlock: end,
-        }),
-      ]);
+    // Sequential, not Promise.all: firing all nine eth_getLogs at once bursts
+    // straight through public Arc Testnet's per-window request cap, which
+    // answers -32011 ("request limit reached"). Retrying doesn't help, because
+    // every one of the nine backs off on the same schedule and re-bursts in
+    // lockstep. Issuing them one at a time keeps the request rate under the cap
+    // and costs nothing here — the range is a couple of batches, not thousands.
+    const range = { fromBlock: start, toBlock: end } as const;
+
+    const registeredLogs = await publicClient.getContractEvents({
+      address: agentRegistry.address,
+      abi: agentRegistry.abi,
+      eventName: "AgentRegistered",
+      ...range,
+    });
+    const flaggedLogs = await publicClient.getContractEvents({
+      address: agentRegistry.address,
+      abi: agentRegistry.abi,
+      eventName: "AgentFlagged",
+      ...range,
+    });
+    const scoreLogs = await publicClient.getContractEvents({
+      address: creditOracle.address,
+      abi: creditOracle.abi,
+      eventName: "ScorePosted",
+      ...range,
+    });
+    const drawnLogs = await publicClient.getContractEvents({
+      address: creditLine.address,
+      abi: creditLine.abi,
+      eventName: "Drawn",
+      ...range,
+    });
+    const repaidLogs = await publicClient.getContractEvents({
+      address: creditLine.address,
+      abi: creditLine.abi,
+      eventName: "Repaid",
+      ...range,
+    });
+    const frozenLogs = await publicClient.getContractEvents({
+      address: creditLine.address,
+      abi: creditLine.abi,
+      eventName: "Frozen",
+      ...range,
+    });
+    const liquidatedLogs = await publicClient.getContractEvents({
+      address: creditLine.address,
+      abi: creditLine.abi,
+      eventName: "Liquidated",
+      ...range,
+    });
+    const earningsRoutedLogs = await publicClient.getContractEvents({
+      address: repaymentRouter.address,
+      abi: repaymentRouter.abi,
+      eventName: "EarningsRouted",
+      ...range,
+    });
+    const settledLogs = await publicClient.getContractEvents({
+      address: facilitatorSettler.address,
+      abi: facilitatorSettler.abi,
+      eventName: "Settled",
+      ...range,
+    });
 
     for (const l of registeredLogs) {
       await eventHandlers.handleAgentRegistered({

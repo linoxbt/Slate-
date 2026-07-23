@@ -1,18 +1,11 @@
-import { createPublicClient, createWalletClient, http, type Address, type PublicClient, type WalletClient } from "viem";
+import { createPublicClient, createWalletClient, type Address, type PublicClient, type WalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import {
-  addresses,
-  agentRegistryAbi,
-  arcTestnet,
-  creditLineAbi,
-  creditOracleAbi,
-  liquidityPoolAbi,
-} from "@slate/shared";
+import { addresses, agentRegistryAbi, arcTestnet, creditLineAbi, creditOracleAbi, liquidityPoolAbi, rpcTransport } from "@slate/shared";
 import { env } from "./env.js";
 
 export const publicClient: PublicClient = createPublicClient({
   chain: arcTestnet,
-  transport: http(env.RPC_URL),
+  transport: rpcTransport(env.RPC_URL),
 });
 
 function requireAddress(name: string, fromEnv: string | undefined, fromShared: Address | undefined): Address {
@@ -52,5 +45,5 @@ export function getContracts() {
 export function getOperatorWallet(): WalletClient {
   if (!env.OPERATOR_PRIVATE_KEY) throw new Error("OPERATOR_PRIVATE_KEY is not set");
   const account = privateKeyToAccount(env.OPERATOR_PRIVATE_KEY as `0x${string}`);
-  return createWalletClient({ account, chain: arcTestnet, transport: http(env.RPC_URL) });
+  return createWalletClient({ account, chain: arcTestnet, transport: rpcTransport(env.RPC_URL) });
 }

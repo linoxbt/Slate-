@@ -1,18 +1,10 @@
-import { createPublicClient, http, type Address, type PublicClient } from "viem";
-import {
-  addresses,
-  agentRegistryAbi,
-  arcTestnet,
-  creditLineAbi,
-  creditOracleAbi,
-  liquidityPoolAbi,
-  protocolControllerAbi,
-} from "@slate/shared";
+import { createPublicClient, type Address, type PublicClient } from "viem";
+import { addresses, agentRegistryAbi, arcTestnet, creditLineAbi, creditOracleAbi, liquidityPoolAbi, protocolControllerAbi, rpcTransport } from "@slate/shared";
 import { env } from "./env.js";
 
 export const publicClient: PublicClient = createPublicClient({
   chain: arcTestnet,
-  transport: http(env.RPC_URL),
+  transport: rpcTransport(env.RPC_URL),
 });
 
 function requireAddress(name: string, fromEnv: string | undefined, fromShared: Address | undefined): Address {

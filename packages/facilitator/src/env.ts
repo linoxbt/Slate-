@@ -26,8 +26,10 @@ const envSchema = z.object({
   // MockUSDC on local anvil DOES implement it, so local runs can introspect
   // instead. Defaults are Circle's production USDC convention — a documented
   // assumption for Arc, not confirmed (Arc's docs don't state it).
-  USDC_EIP712_NAME: z.string().default("USD Coin"),
-  USDC_EIP712_VERSION: z.string().default("2"),
+  // Optional hard overrides. Left unset, the domain is read off the token
+  // itself (ERC-5267, else name()/version()) — see resolveUsdcDomain.
+  USDC_EIP712_NAME: z.string().optional(),
+  USDC_EIP712_VERSION: z.string().optional(),
 
   DATABASE_URL: z.string().url().default("postgres://slate:slate@localhost:5433/slate"),
 });

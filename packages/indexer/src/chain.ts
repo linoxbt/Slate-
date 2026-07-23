@@ -1,14 +1,5 @@
-import { createPublicClient, http, type Address, type PublicClient } from "viem";
-import {
-  agentRegistryAbi,
-  arcTestnet,
-  addresses,
-  creditLineAbi,
-  creditOracleAbi,
-  facilitatorSettlerAbi,
-  liquidityPoolAbi,
-  repaymentRouterAbi,
-} from "@slate/shared";
+import { createPublicClient, type Address, type PublicClient } from "viem";
+import { addresses, agentRegistryAbi, arcTestnet, creditLineAbi, creditOracleAbi, facilitatorSettlerAbi, liquidityPoolAbi, repaymentRouterAbi, rpcTransport } from "@slate/shared";
 import { env } from "./env.js";
 
 // Explicit annotation avoids TS2742 ("inferred type cannot be named") on
@@ -16,7 +7,7 @@ import { env } from "./env.js";
 // viem's non-exported internal action types.
 export const publicClient: PublicClient = createPublicClient({
   chain: arcTestnet,
-  transport: http(env.ARC_RPC_URL_OVERRIDE ?? arcTestnet.rpcUrls.default.http[0]),
+  transport: rpcTransport(env.ARC_RPC_URL_OVERRIDE ?? arcTestnet.rpcUrls.default.http[0]),
 });
 
 function requireAddress(name: string, fromEnv: string | undefined, fromShared: Address | undefined): Address {

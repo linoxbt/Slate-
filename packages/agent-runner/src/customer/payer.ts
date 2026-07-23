@@ -1,6 +1,6 @@
 import { generatePrivateKey } from "viem/accounts";
 import { LocalAgentWallet } from "../wallet/localAgentWallet.js";
-import { mintUsdc } from "../actions/faucet.js";
+import { fundUsdc } from "../actions/faucet.js";
 
 /**
  * A customer-payer: a local wallet that pays agents through the facilitator.
@@ -9,8 +9,8 @@ import { mintUsdc } from "../actions/faucet.js";
  * authorization off-chain; the facilitator submits (and pays for) the
  * settlement transaction.
  */
-export async function createCustomer(fundUsdc: bigint): Promise<LocalAgentWallet> {
+export async function createCustomer(amount: bigint): Promise<LocalAgentWallet> {
   const customer = new LocalAgentWallet(generatePrivateKey());
-  await mintUsdc(customer.address, fundUsdc);
+  await fundUsdc(customer.address, amount);
   return customer;
 }

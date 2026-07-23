@@ -11,7 +11,8 @@
     "swarm": "pnpm --filter @slate/agent-runner swarm",
     "stack:up": "bash scripts/dev-up.sh",
     "stack:up:swarm": "bash scripts/dev-up.sh --swarm",
-    "stack:down": "bash scripts/dev-down.sh"
+    "stack:down": "bash scripts/dev-down.sh",
+    "arc:swarm": "bash scripts/arc-swarm.sh"
   },
   "devDependencies": {
     "turbo": "^2.3.0",

@@ -1,6 +1,6 @@
-import { createWalletClient, http, parseSignature, type Abi, type Address, type Hash, type Hex } from "viem";
+import { createWalletClient, parseSignature, type Abi, type Address, type Hash, type Hex } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { arcTestnet } from "@slate/shared";
+import { arcTestnet, rpcTransport } from "@slate/shared";
 import { env } from "../env.js";
 import { publicClient } from "../chain.js";
 import type { AgentWallet, Eip3009Auth } from "./agentWallet.js";
@@ -18,7 +18,7 @@ export class LocalAgentWallet implements AgentWallet {
   }
 
   private client() {
-    return createWalletClient({ account: this.account, chain: arcTestnet, transport: http(env.RPC_URL) });
+    return createWalletClient({ account: this.account, chain: arcTestnet, transport: rpcTransport(env.RPC_URL) });
   }
 
   async writeContract(args: {
