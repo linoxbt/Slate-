@@ -1,9 +1,30 @@
+# Dependencies
 node_modules/
+**/node_modules/
+
+# Build output
 dist/
-.turbo/
+**/dist/
 .next/
+**/.next/
+out/
+**/out/
+cache/
+**/cache/
+.turbo/
+**/.turbo/
+
+# Foundry artifacts
+contracts/broadcast/
+
+# TypeScript and local tooling state
 *.tsbuildinfo
+
+# Environment files
 .env
 .env.*
 !.env.example
+**/.env.local
+
+# OS/editor noise
 .DS_Store
