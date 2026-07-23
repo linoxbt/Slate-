@@ -2,11 +2,11 @@
 import type { Address } from "viem";
 
 export const deployedAddresses = {
-  protocolController: "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512" as Address,
-  agentRegistry: "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0" as Address,
-  creditOracle: "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9" as Address,
-  liquidityPool: "0xdc64a140aa3e981100a9beca4e685f962f0cf6c9" as Address,
-  creditLine: "0x5fc8d32690cc91d4c39d9d3abcbd16989f875707" as Address,
-  repaymentRouter: "0x0165878a594ca255338adfa4d48449f69242eb8f" as Address,
-  facilitatorSettler: "0xa513e6e4b8f2a923d98304ec87f64353c4d5c853" as Address,
+  protocolController: "0x5e188c1c63f72d7880d36c3c19c0a94af9ff30a4" as Address,
+  agentRegistry: "0xb48f552a816d9834bdbe5bc712f6329daadc7c1b" as Address,
+  creditOracle: "0xc56e732d60e9372c2a52bcaad46539063962c332" as Address,
+  liquidityPool: "0xa4202846f1da3783a16bb1f5cf88eabd2f0b8ef8" as Address,
+  creditLine: "0x8356e0a6c88c24de326999672072806fc95d5675" as Address,
+  repaymentRouter: "0xf74f0b17b54284d8ef232b15265861fdf35de1be" as Address,
+  facilitatorSettler: "0xf9c5cc611f091650289c9656ef4c82cc0c0f7f47" as Address,
 } as const;

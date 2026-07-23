@@ -70,10 +70,28 @@ pnpm --filter @slate/scoring test # 35 scoring-model tests
 pnpm typecheck                    # all packages + apps
 ```
 
-## Real Arc Testnet / Circle
+## Live on Arc Testnet
 
-Everything above runs on local anvil. Going to real Arc Testnet needs a funded deployer key (`faucet.circle.com`) and, for real Circle-settled payments, Circle x402/Gateway enabled on the account (the facilitator falls back to on-chain settlement until then). Circle Agent Wallets (Web3 Services) are wired and can be created live on ARC-TESTNET; see `packages/agent-runner/scripts/circle-lifecycle.ts`.
+The protocol is deployed to real Arc Testnet (chain `5042002`), against the real USDC at `0x3600000000000000000000000000000000000000`. Browse on [testnet.arcscan.app](https://testnet.arcscan.app).
 
-- Arc Testnet — chain ID `5042002`, RPC `https://rpc.testnet.arc.network`, explorer `https://testnet.arcscan.app`
-- USDC (6-decimal ERC-20 interface, used by all contracts): `0x3600000000000000000000000000000000000000`
-- EURC: `0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a`
+| Contract | Address |
+|---|---|
+| ProtocolController | `0x5E188c1c63F72d7880d36c3C19C0A94af9fF30A4` |
+| AgentRegistry | `0xB48F552a816D9834BdBe5bC712f6329DAADc7c1b` |
+| CreditOracle | `0xC56e732D60e9372C2A52bCaad46539063962C332` |
+| LiquidityPool | `0xa4202846f1Da3783A16bB1F5Cf88eaBd2f0B8ef8` |
+| CreditLine | `0x8356e0a6C88c24dE326999672072806Fc95d5675` |
+| RepaymentRouter | `0xF74f0B17B54284d8ef232b15265861fdF35DE1Be` |
+| FacilitatorSettler | `0xF9c5cC611f091650289c9656ef4C82Cc0C0f7f47` |
+
+Redeploy with `pnpm deploy:contracts` (needs a `PRIVATE_KEY` funded at [faucet.circle.com](https://faucet.circle.com)); it chains `Deploy.s.sol` and `script/sync-addresses.mjs`, then run `SeedConfig.s.sol` for risk params and tranche caps.
+
+### Local vs Arc
+
+`packages/shared/src/deployed.generated.ts` holds one address set at a time — `scripts/dev-up.sh` overwrites it with the local anvil deployment. Every service also accepts `*_ADDRESS` env overrides, which take precedence, so either target can be used without re-syncing.
+
+### Caveats
+
+- **The demo swarm is anvil-only.** It mints MockUSDC (`actions/faucet.ts`), seeds the pool with 1M USDC, sends 1 native token of gas per fresh wallet, and fast-forwards 4 days via `evm_increaseTime` to trigger the delinquency freeze. None of that is possible against real USDC and a real clock — running it on Arc needs a scaled-down testnet profile.
+- **Circle x402/Gateway** is not enabled on the account (endpoints 404), so the facilitator uses its on-chain settlement path. Circle Agent Wallets (Web3 Services) do work — see `packages/agent-runner/scripts/circle-lifecycle.ts`.
+- EURC, if needed: `0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a`
